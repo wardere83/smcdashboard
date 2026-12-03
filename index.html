@@ -947,7 +947,16 @@
        sub-tabs (fit-layout script), and long tables or the booking form
        scrolling inside their own card. The same block is in all eleven
        district dashboards. Remove this block and the fit-layout script to
-       return to the previous layout. */
+       return to the previous layout.
+       One scroll (2026-12-03): the whole page scrolls, with the menu and top
+       bar staying in place, so the wheel or trackpad works anywhere over the
+       dashboard; long tables pass the scroll on to the page at their ends. */
+
+    /* One scroll for the whole dashboard */
+    @media screen {
+      .main { height:auto !important; min-height:100dvh; overflow:visible !important; }
+      .content { overflow-y:visible !important; overflow-x:clip !important; }
+    }
 
     /* Spacing */
     @media (min-width:901px) { .content { padding:20px 24px 24px; } }
@@ -1046,7 +1055,7 @@
     }
 
     /* Long tables and the booking form scroll inside their card */
-    .fit-scroll { overflow:auto !important; overscroll-behavior:contain; }
+    .fit-scroll { overflow:auto !important; overscroll-behavior:auto; }
     .fit-scroll thead th { position:sticky; top:0; z-index:2; background:var(--bg-card); box-shadow:inset 0 -2px 0 var(--border); }
 
     /* Shorter windows: a little tighter still */
@@ -5741,11 +5750,19 @@ document.addEventListener('DOMContentLoaded', () => {
     pending = requestAnimationFrame(function () { refit(); setTimeout(refit, 250); });
   }
 
+  // A newly opened tab starts at its top.
+  function toTop() {
+    var page = document.scrollingElement || document.documentElement;
+    if (page.scrollTop > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function wrapGlobal(name) {
     var original = window[name];
     if (typeof original !== 'function' || original.fitWrapped) return;
     var wrapped = function () {
+      var before = name === 'showSection' ? document.querySelector('.section.active') : null;
       var result = original.apply(this, arguments);
+      if (name === 'showSection' && document.querySelector('.section.active') !== before) toTop();
       refitSoon();
       return result;
     };
